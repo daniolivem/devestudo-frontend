@@ -4,7 +4,7 @@ import { useAuthSession } from '../../hooks/useAuthSession';
 
 export default function Sidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user } = useAuthSession();
+  const { user, loading } = useAuthSession();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'ADMIN';
   const links = [
@@ -38,8 +38,10 @@ export default function Sidebar() {
           onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
         ><span /><span /><span /></button>
       </div>
-      <nav className="sidebar-nav" id="main-navigation" aria-label="Navegação principal">
-        {links.map((link) => (
+      <nav className="sidebar-nav" id="main-navigation" aria-label="Navegação principal" aria-busy={loading}>
+        {loading ? (
+          <span role="status" className="sr-only">Validando navegação…</span>
+        ) : links.map((link) => (
           <NavLink key={link.to} to={link.to} className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>
             {link.label}
           </NavLink>
