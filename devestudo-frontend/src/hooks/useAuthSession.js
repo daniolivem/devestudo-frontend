@@ -1,8 +1,23 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 
+function getCachedUser() {
+  if (!localStorage.getItem('token')) return null;
+
+  const cachedUser = localStorage.getItem('user');
+  if (!cachedUser) return null;
+
+  try {
+    const user = JSON.parse(cachedUser);
+    return user && typeof user === 'object' && !Array.isArray(user) ? user : null;
+  } catch {
+    localStorage.removeItem('user');
+    return null;
+  }
+}
+
 export function useAuthSession() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(getCachedUser);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
