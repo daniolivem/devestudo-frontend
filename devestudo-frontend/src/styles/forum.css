@@ -177,6 +177,11 @@
   min-width: 96px;
 }
 
+.forum-admin-actions .report-control {
+  display: flex;
+  align-items: center;
+}
+
 .topic-card .forum-admin-actions {
   flex-direction: row;
   flex-wrap: wrap;

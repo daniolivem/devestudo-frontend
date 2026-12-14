@@ -67,11 +67,13 @@ export default function PublicProfile() {
                 <Avatar user={profile} size="xl" className="public-profile-avatar" />
                 <div className="public-profile-heading">
                   <p className="public-profile-username">@{profile.username}</p>
-                  <h1 className="page-title">{profile.name}</h1>
+                  <div className="public-profile-name-row">
+                    <h1 className="page-title">{profile.name}</h1>
+                    {profile.username !== sessionUser.username && (
+                      <ReportButton targetType="PROFILE" targetId={profile.username} />
+                    )}
+                  </div>
                   <span className="status-badge">{getRoleLabel(profile.role)}</span>
-                  {profile.username !== sessionUser.username && (
-                    <ReportButton targetType="PROFILE" targetId={profile.username} />
-                  )}
                 </div>
               </div>
 

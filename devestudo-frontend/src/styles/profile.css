@@ -104,6 +104,14 @@
   overflow-wrap: anywhere;
 }
 
+.public-profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
 .public-profile-username {
   color: var(--accent-blue);
   font-size: 15px;

@@ -278,16 +278,20 @@ export default function Topic() {
             <h1 className="page-title">{topic.title}</h1>
             {topic.resolved && <span className="forum-resolved-badge">Resolvido</span>}
           </div>
-          {canManageTopic && (
+          {(canManageTopic || topic.userId !== sessionUser.id) && (
             <div className="forum-admin-actions">
-              <Button className="btn--small" disabled={busy} onClick={handleToggleResolved}>
-                {topic.resolved ? 'Reabrir tópico' : 'Marcar como resolvido'}
-              </Button>
-              <Button className="btn--small" disabled={busy} onClick={() => setIsEditing(true)}>Editar</Button>
-              <Button className="btn--small btn--danger" disabled={busy} onClick={handleDeleteTopic}>Excluir tópico</Button>
+              {canManageTopic && (
+                <>
+                  <Button className="btn--small" disabled={busy} onClick={handleToggleResolved}>
+                    {topic.resolved ? 'Reabrir tópico' : 'Marcar como resolvido'}
+                  </Button>
+                  <Button className="btn--small" disabled={busy} onClick={() => setIsEditing(true)}>Editar</Button>
+                  <Button className="btn--small btn--danger" disabled={busy} onClick={handleDeleteTopic}>Excluir tópico</Button>
+                </>
+              )}
+              {topic.userId !== sessionUser.id && <ReportButton targetType="THREAD" targetId={topic.id} />}
             </div>
           )}
-          {topic.userId !== sessionUser.id && <ReportButton targetType="THREAD" targetId={topic.id} />}
         </div>
         <div className="topic-detail-info-row">
           <p className="topic-meta">

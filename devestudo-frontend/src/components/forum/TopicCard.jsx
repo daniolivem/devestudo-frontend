@@ -111,16 +111,21 @@ export default function TopicCard({ topic, isAdmin, isMentor, canVote = true, on
             >
               Excluir
             </Button>
+            {topic.userId !== topic.currentUserId && (
+              <ReportButton targetType="THREAD" targetId={topic.id} />
+            )}
           </div>
         ) : (
-          <p className="topic-replies mini-meta">
-            {topic.repliesCount}
-            <br />
-            respostas
-          </p>
-        )}
-        {topic.userId !== topic.currentUserId && (
-          <ReportButton targetType="THREAD" targetId={topic.id} />
+          <>
+            <p className="topic-replies mini-meta">
+              {topic.repliesCount}
+              <br />
+              respostas
+            </p>
+            {topic.userId !== topic.currentUserId && (
+              <ReportButton targetType="THREAD" targetId={topic.id} />
+            )}
+          </>
         )}
       </div>
     </article>
