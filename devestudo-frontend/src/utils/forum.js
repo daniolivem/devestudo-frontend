@@ -1,20 +1,3 @@
-export function createTopicSlug(title) {
-  return title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-export function fallbackTitleFromSlug(slug) {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 export function formatLastInteraction(hours) {
   if (hours === 0) {
     return "agora";
@@ -26,4 +9,14 @@ export function formatLastInteraction(hours) {
 
   const days = Math.floor(hours / 24);
   return `há ${days}d`;
+}
+
+export function formatForumDate(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "Data não informada";
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
 }

@@ -1,10 +1,45 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
 
-export default function MentorshipRequestModal({ mentor, onClose, onConfirm }) {
-  function handleSubmit(e) {
+export default function MentorshipRequestModal({ mentor, onClose, onConfirm, error = "", loading = false }) {
+  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [localError, setLocalError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
     e.preventDefault();
-    onConfirm();
+    setLocalError("");
+
+    if (!message.trim()) {
+      setLocalError("Informe uma mensagem para o mentor.");
+      return;
+    }
+
+    if (message.length > 500) {
+      setLocalError("A mensagem deve ter no máximo 500 caracteres.");
+      return;
+    }
+
+    if (!email || !email.includes("@")) {
+      setLocalError("Informe um e-mail válido para contato.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await onConfirm(message.trim(), email);
+    } catch {
+      // A mensagem de erro da API é recebida pela prop error.
+    } finally {
+      setSubmitting(false);
+    }
   }
+
+  const isBusy = loading || submitting;
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
@@ -17,7 +52,12 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm }) {
       >
         <div className="modal-header">
           <div>
-            <h2 id="mentorship-request-title">Solicitar mentoria com {mentor.name}</h2>
+            <h2 id="mentorship-request-title" className="user-name-with-avatar">
+              Solicitar mentoria com{" "}
+              <Link className="text-link user-name-with-avatar" to={`/users/${encodeURIComponent(mentor.username)}`}>
+                <Avatar user={mentor} size="sm" /> {mentor.name}
+              </Link>
+            </h2>
             <p className="page-subtitle">As sessões acontecem fora da plataforma</p>
           </div>
         </div>
@@ -25,7 +65,7 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm }) {
         <div className="mentor-session-summary">
           <p>
             Após sua solicitação, o mentor poderá aprovar o pedido e combinar canal, horário e formato da conversa
-            conforme as preferências abaixo.
+            conforme as preferências abaixo. Use o chat da mentoria para combinar ou reagendar a sessão.
           </p>
 
           <div className="mentor-session-details">
@@ -34,8 +74,8 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm }) {
               <span>{mentor.availability}</span>
             </div>
             <div>
-              <strong>Canal</strong>
-              <span>{mentor.channel}</span>
+              <strong>Meio de contato</strong>
+              <span>{mentor.contactMethod}</span>
             </div>
             <div>
               <strong>Formato</strong>
@@ -50,14 +90,39 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm }) {
 
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="input-group">
-            <label>Mensagem para o mentor</label>
-            <textarea name="message" placeholder="Conte brevemente o que você quer estudar ou resolver..." rows="5" />
+            <label>E-mail para contato</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="exemplo@email.com"
+              required
+            />
+            <span className="mini-meta">{email.length}</span>
           </div>
 
+          <div className="input-group">
+            <label>Mensagem para o mentor</label>
+            <textarea
+              name="message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Conte brevemente o que você quer estudar ou resolver..."
+              rows="5"
+              maxLength={500}
+            required
+            />
+            <span className="mini-meta">{message.length}/500</span>
+          </div>
+
+          {(localError || error) && <p role="alert">{localError || error}</p>}
+
           <div className="modal-actions">
-            <Button onClick={onClose}>Cancelar</Button>
-            <Button className="btn--primary" type="submit">
-              Solicitar mentoria
+            <Button onClick={onClose} disabled={isBusy}>
+              Cancelar
+            </Button>
+            <Button className="btn--primary" type="submit" disabled={isBusy}>
+              {isBusy ? "Enviando..." : "Solicitar mentoria"}
             </Button>
           </div>
         </form>

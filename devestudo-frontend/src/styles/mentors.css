@@ -2,6 +2,7 @@
   min-height: 298px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
   padding: 18px;
 }
 
@@ -12,7 +13,7 @@
 
 .mentor-card h2 {
   font-size: 18px;
-  margin-bottom: 8px;
+  margin: 0;
 }
 
 .mentor-student-heading,
@@ -32,15 +33,26 @@
   color: var(--muted);
   font-size: 14px;
   line-height: 1.45;
+  margin: 0;
 }
 
 .mentor-card .chip-list {
+  margin: 0;
+}
+
+.mentor-card-tags {
+  min-height: 48px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.mentor-card-tags > .mini-meta {
   margin: 8px 0 4px;
 }
 
 .mentor-stats {
   display: grid;
-  gap: 10px;
+  gap: 14px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -85,6 +97,29 @@ button.star {
 .mentor-card .btn {
   width: 100%;
   margin-top: auto;
+}
+
+.mentor-card .mentor-card-cta {
+  width: fit-content;
+  min-width: 160px;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 9px 18px;
+}
+
+.mentor-card > .mini-meta {
+  margin: 0;
+}
+
+.mentor-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mentor-card-links .btn {
+  width: auto;
+  margin: 0;
 }
 
 .mentor-card-actions {
@@ -154,10 +189,62 @@ button.star {
   padding: 20px;
 }
 
-.mentorship-list-scroll {
-  max-height: 360px;
-  overflow-y: auto;
-  padding-right: 6px;
+.mentorship-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.mentorship-column {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+
+.mentorship-column-heading {
+  display: grid;
+  gap: 6px;
+}
+
+.mentorship-column-heading h2 {
+  font-size: 20px;
+}
+
+.mentorship-technology-filter {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 0;
+  padding: 16px;
+}
+
+.mentorship-mentor-list {
+  display: grid;
+  gap: 20px;
+}
+
+.mentorship-column-panel {
+  margin-bottom: 0;
+}
+
+.mentorship-column .pagination {
+  margin-top: 0;
+}
+
+.mentorship-page-list .mentorship-row {
+  padding: 24px 0;
+}
+
+.mentorship-page-list .mentorship-row:first-child {
+  padding-top: 8px;
+}
+
+.mentorship-empty-state {
+  padding: 18px;
+}
+
+.mentorship-page-list {
+  display: grid;
 }
 
 .mentorship-section-header {
@@ -175,9 +262,9 @@ button.star {
 
 .mentorship-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(116px, 190px);
   gap: 20px;
-  align-items: center;
+  align-items: start;
   padding: 22px 0;
 }
 
@@ -185,9 +272,37 @@ button.star {
   padding-top: 8px;
 }
 
-.mentorship-row > .status-badge {
-  justify-self: start;
-  align-self: start;
+.mentorship-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  text-align: right;
+}
+
+.mentorship-side > .status-badge {
+  width: auto;
+  min-width: 116px;
+  max-width: 100%;
+  align-self: flex-end;
+  justify-self: end;
+}
+
+.mentorship-unread-badge {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mentorship-notifications {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .mentorship-row h3 {
@@ -210,6 +325,133 @@ button.star {
 
 .mentorship-actions .btn {
   min-width: 116px;
+}
+
+.modal-card--chat {
+  width: min(680px, calc(100vw - 32px));
+  height: min(620px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.chat-header {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+
+.chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.chat-message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 78%;
+  align-self: flex-start;
+}
+
+.chat-message--own {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.chat-bubble {
+  min-width: 120px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.chat-message--own .chat-bubble {
+  border-radius: 14px 14px 4px 14px;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.chat-bubble-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.chat-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chat-sender .avatar {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.chat-bubble-head strong {
+  font-size: 13px;
+}
+
+.chat-bubble p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.chat-message--own .chat-bubble .mini-meta {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.chat-notice {
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.chat-form {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chat-form textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+}
+
+.chat-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .mentors-admin-header {
@@ -271,6 +513,10 @@ button.star {
 }
 
 @media (max-width: 900px) {
+  .mentorship-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .mentorship-status-panel,
   .admin-mentors-panel {
     padding: 16px;
@@ -298,7 +544,7 @@ button.star {
   }
 
   .admin-mentor-row > span:nth-of-type(2)::before {
-    content: "Canal:";
+    content: "Meio de contato:";
     color: var(--muted);
     font-weight: 700;
   }
@@ -325,6 +571,20 @@ button.star {
   }
 
   .mentorship-row {
+    grid-template-columns: minmax(0, 1fr);
     padding: 18px 0;
+  }
+
+  .mentorship-side {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .mentorship-side > .status-badge {
+    align-self: flex-start;
+  }
+
+  .mentorship-actions {
+    justify-content: flex-start;
   }
 }

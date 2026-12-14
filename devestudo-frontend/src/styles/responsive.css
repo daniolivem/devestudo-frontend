@@ -70,13 +70,8 @@
 
   .logout-link {
     display: none;
+    align-self: flex-start;
     margin: 0 18px 16px;
-    padding: 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    color: var(--black);
-    font-weight: 700;
-    text-align: center;
   }
 
   .sidebar--open .sidebar-nav {
@@ -85,7 +80,7 @@
   }
 
   .sidebar--open .logout-link {
-    display: block;
+    display: inline-flex;
   }
 
   .page {
@@ -143,8 +138,15 @@
     padding: 14px 0;
   }
 
-  .mentorship-row > .status-badge {
-    width: auto;
+  .mentorship-side {
+    min-width: 116px;
+    width: 100%;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .mentorship-side > .status-badge {
+    width: fit-content;
     justify-self: start;
     align-self: start;
   }
@@ -157,6 +159,20 @@
   .mentorship-actions .btn {
     min-width: 0;
     flex: 1 1 120px;
+  }
+
+  .modal-card--chat {
+    width: calc(100vw - 24px);
+    height: calc(100vh - 24px);
+    padding: 14px;
+  }
+
+  .chat-messages {
+    padding: 12px;
+  }
+
+  .chat-message {
+    max-width: 88%;
   }
 
   .mentorship-status-panel,

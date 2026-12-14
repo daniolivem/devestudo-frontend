@@ -1,11 +1,11 @@
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 22px;
 }
 
 .dashboard-card {
-  min-height: 540px;
+  min-height: 0;
   padding: 18px;
 }
 
@@ -41,6 +41,12 @@
 }
 
 .status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 116px;
+  min-height: 32px;
+  box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 4px;
   background: var(--accent-soft);
@@ -66,7 +72,7 @@
 
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 22px;
   margin-bottom: 22px;
 }
@@ -92,8 +98,26 @@
   margin-top: 0;
 }
 
+.dashboard-alerts,
+.dashboard-activity {
+  margin-bottom: 22px;
+}
+
+.dashboard-alert-list {
+  display: grid;
+}
+
+.dashboard-alert-list a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dashboard-alert-list a:hover {
+  color: var(--primary);
+}
+
 .admin-panel {
-  min-height: 540px;
+  min-height: 0;
   padding: 18px;
 }
 
@@ -137,11 +161,27 @@
 }
 
 .avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
   width: 34px;
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
   background: linear-gradient(135deg, #dffaf6, #dfe9ff);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.avatar--fallback {
+  background: linear-gradient(135deg, #e5faf7, #e7edff);
 }
 
 .role-pill {

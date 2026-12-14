@@ -1,399 +1,417 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import Layout from "../../components/layout/Layout";
 import Button from "../../components/ui/Button";
+import Avatar from "../../components/ui/Avatar";
 import Pagination from "../../components/ui/Pagination";
 import MentorCard from "../../components/mentorship/MentorCard";
+import MentorshipEvaluationModal from "../../components/mentorship/MentorshipEvaluationModal";
 import MentorshipRequestModal from "../../components/mentorship/MentorshipRequestModal";
+import MentorshipChatModal from "../../components/mentorship/MentorshipChatModal";
 import StarRating from "../../components/mentorship/StarRating";
+import { useAuthSession } from "../../hooks/useAuthSession";
+import { useMentors } from "../../hooks/useMentors";
 import { useMentorships } from "../../hooks/useMentorships";
-import {
-  initialMentorRequests,
-  mentors,
-  mentorshipStatus,
-  ratingToNumber,
-  students,
-} from "../../services/mentorshipService";
+import { mentorshipStatus, TECHNOLOGIES } from "../../services/mentorshipService";
 
-const itemsPerPage = 10;
+const itemsPerPage = 4;
+const mentorItemsPerPage = 5;
 
-function MentorStudents() {
-  const [mentorRequests, setMentorRequests] = useState(initialMentorRequests);
-  const [managedStudents, setManagedStudents] = useState(() => students.map((student) => ({ ...student, isBlocked: false })));
+function formatDate(value) {
+  if (!value) return "Data não informada";
+  return new Date(value).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
 
-  function updateRequestStatus(requestId, status) {
-    setMentorRequests((currentRequests) =>
-      currentRequests.map((request) => (request.id === requestId ? { ...request, status } : request)),
-    );
+function StatusBadge({ status }) {
+  const info = mentorshipStatus[status] || mentorshipStatus.REQUESTED;
+  return <span className="status-badge">{info.label}</span>;
+}
+
+function MentorshipNotifications({ pendingRequests, unreadMessages }) {
+  if (!pendingRequests && !unreadMessages) return null;
+
+  const notices = [];
+  if (pendingRequests) {
+    notices.push(`${pendingRequests} solicitação${pendingRequests === 1 ? "" : "ões"} aguardando resposta`);
   }
-
-  function toggleStudentBlock(studentName) {
-    setManagedStudents((currentStudents) =>
-      currentStudents.map((student) =>
-        student.name === studentName ? { ...student, isBlocked: !student.isBlocked } : student,
-      ),
-    );
+  if (unreadMessages) {
+    notices.push(`${unreadMessages} mensagem${unreadMessages === 1 ? "" : "s"} não lida${unreadMessages === 1 ? "" : "s"}`);
   }
 
   return (
-    <Layout>
-      <header className="page-header">
-        <h1 className="page-title">Sistema de Mentoria Alunos</h1>
-        <p className="page-subtitle">Alunos em sua mentoria</p>
-      </header>
-
-      <section className="card mentorship-status-panel">
-        <div className="mentorship-section-header">
-          <div>
-            <h2>Solicitações recebidas</h2>
-            <p className="page-subtitle">Aprove ou recuse pedidos de mentoria dos alunos.</p>
-          </div>
-        </div>
-
-        <div className="list-divider">
-          {mentorRequests.map((request) => (
-            <article className="mentorship-row" key={request.id}>
-              <div>
-                <h3>{request.studentName}</h3>
-                <p className="mini-meta">{request.topic}</p>
-                <p className="mentorship-message">{request.message}</p>
-              </div>
-
-              <span className="status-badge">{mentorshipStatus[request.status].label}</span>
-
-              {request.status === "REQUESTED" ? (
-                <div className="mentorship-actions">
-                  <Button className="btn--primary btn--small" onClick={() => updateRequestStatus(request.id, "APPROVED")}>
-                    Aprovar
-                  </Button>
-                  <Button className="btn--small" onClick={() => updateRequestStatus(request.id, "CANCELLED")}>
-                    Recusar
-                  </Button>
-                </div>
-              ) : (
-                <p className="mini-meta">{mentorshipStatus[request.status].description}</p>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <div className="grid-2">
-        {managedStudents.map((student) => (
-          <article className="card mentor-card mentor-student-card" key={student.name}>
-            <div className="mentor-student-heading">
-              <h2>{student.name}</h2>
-              {student.isBlocked && <span className="status-badge status-badge--blocked">Bloqueado</span>}
-            </div>
-            <p className="mentor-copy">{student.role}</p>
-            <div className="chip-list">
-              {student.tags.map((tag) => (
-                <span className="chip" key={tag}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-            <div className="mentor-stats">
-              <strong>0 mensagens</strong>
-              <span className="soft">{student.sessions} sessões realizadas</span>
-              <span>{student.isBlocked ? "Acesso bloqueado" : "Offline"}</span>
-            </div>
-            <div className="mentor-card-actions">
-              <Button className="btn--primary btn--small" disabled={student.isBlocked}>
-                Responder
-              </Button>
-              <Button className="btn--small" onClick={() => toggleStudentBlock(student.name)}>
-                {student.isBlocked ? "Desbloquear" : "Bloquear"}
-              </Button>
-              <Button className="btn--small btn--danger">Excluir</Button>
-            </div>
-          </article>
-        ))}
-      </div>
-
-    </Layout>
+    <p className="mentorship-notifications" role="status" aria-live="polite">
+      {notices.join(" · ")}
+    </p>
   );
 }
 
-function AdminMentorshipManagement() {
-  const [mentorRequests, setMentorRequests] = useState(initialMentorRequests);
-  const [managedMentors, setManagedMentors] = useState(() => mentors.map((mentor) => ({ ...mentor, isBlocked: false })));
-  const [editingMentor, setEditingMentor] = useState(null);
-  const [requestsPage, setRequestsPage] = useState(1);
-  const [mentorsPage, setMentorsPage] = useState(1);
-  const requestsStartIndex = (requestsPage - 1) * itemsPerPage;
-  const mentorsStartIndex = (mentorsPage - 1) * itemsPerPage;
-  const visibleRequests = mentorRequests.slice(requestsStartIndex, requestsStartIndex + itemsPerPage);
-  const visibleMentors = managedMentors.slice(mentorsStartIndex, mentorsStartIndex + itemsPerPage);
+function paginateItems(items, page, pageSize = itemsPerPage) {
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
 
-  function updateRequestStatus(requestId, status) {
-    setMentorRequests((currentRequests) =>
-      currentRequests.map((request) => (request.id === requestId ? { ...request, status } : request)),
-    );
-  }
+  return {
+    currentPage,
+    items: items.slice(startIndex, startIndex + pageSize),
+  };
+}
 
-  function handleMentorSave(e) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const originalName = String(formData.get("originalName") || "");
-    const name = String(formData.get("name") || "").trim();
-    const role = String(formData.get("role") || "").trim();
-    const tags = String(formData.get("tags") || "")
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-    const availability = String(formData.get("availability") || "").trim();
-    const channel = String(formData.get("channel") || "").trim();
-    const format = String(formData.get("format") || "").trim();
-    const instructions = String(formData.get("instructions") || "").trim();
-
-    if (!name || !role) {
-      return;
-    }
-
-    const savedMentor = {
-      name,
-      role,
-      tags,
-      rating: editingMentor?.rating || "Novo",
-      sessions: editingMentor?.sessions || "0 sessões realizadas",
-      availability,
-      channel,
-      format,
-      instructions,
-      isBlocked: Boolean(editingMentor?.isBlocked),
-    };
-
-    setManagedMentors((currentMentors) => {
-      if (!originalName) {
-        return [savedMentor, ...currentMentors];
-      }
-
-      return currentMentors.map((mentor) => (mentor.name === originalName ? savedMentor : mentor));
-    });
-    setMentorsPage(1);
-    setEditingMentor(null);
-  }
-
-  function deleteMentor(mentorName) {
-    setManagedMentors((currentMentors) => {
-      const nextMentors = currentMentors.filter((mentor) => mentor.name !== mentorName);
-      const nextTotalPages = Math.max(1, Math.ceil(nextMentors.length / itemsPerPage));
-      setMentorsPage((page) => Math.min(page, nextTotalPages));
-      return nextMentors;
-    });
-  }
-
-  function toggleMentorBlock(mentorName) {
-    setManagedMentors((currentMentors) =>
-      currentMentors.map((mentor) =>
-        mentor.name === mentorName ? { ...mentor, isBlocked: !mentor.isBlocked } : mentor,
-      ),
-    );
-  }
+function MentorshipRow({ mentorship, perspective = "student", children }) {
+  const info = mentorship.statusInfo || mentorshipStatus[mentorship.status] || mentorshipStatus.REQUESTED;
+  const title = perspective === "mentor" ? mentorship.studentName : mentorship.mentorName;
+  const titleUsername = perspective === "mentor" ? mentorship.studentUsername : mentorship.mentorUsername;
+  const titlePhoto = perspective === "mentor" ? mentorship.studentPhoto : mentorship.mentorPhoto;
+  const counterpartName = perspective === "mentor" ? mentorship.mentorName : mentorship.studentName;
+  const counterpartUsername = perspective === "mentor" ? mentorship.mentorUsername : mentorship.studentUsername;
+  const counterpartPhoto = perspective === "mentor" ? mentorship.mentorPhoto : mentorship.studentPhoto;
+  const counterpartRole = perspective === "mentor" ? "Mentor:" : "Aluno:";
+  const unreadMessages = perspective === "mentor"
+    ? mentorship.mentorUnreadCount
+    : mentorship.studentUnreadCount;
 
   return (
-    <Layout>
-      <header className="page-header mentors-admin-header">
-        <div>
-          <h1 className="page-title">Gestão de Mentoria</h1>
-          <p className="page-subtitle">Gerencie solicitações, mentores cadastrados e suas preferências como mentor.</p>
-        </div>
-        <Button className="btn--primary" onClick={() => setEditingMentor({})}>
-          Cadastrar mentor
-        </Button>
-      </header>
-
-      <section className="card mentorship-status-panel">
-        <div className="mentorship-section-header">
-          <div>
-            <h2>Solicitações de mentoria</h2>
-            <p className="page-subtitle">Controle aprovações, recusas e acompanhamento dos pedidos.</p>
+    <article className="mentorship-row">
+      <div>
+        <h3 className="user-name-with-avatar">
+          <Link className="text-link user-name-with-avatar" to={`/users/${encodeURIComponent(titleUsername)}`}>
+            <Avatar name={title} photo={titlePhoto} size="sm" />
+            {title}
+          </Link>
+        </h3>
+        <p className="mini-meta">
+          <span className="user-name-with-avatar">
+            {counterpartRole}{" "}
+            <Link className="text-link user-name-with-avatar" to={`/users/${encodeURIComponent(counterpartUsername)}`}>
+              <Avatar name={counterpartName} photo={counterpartPhoto} size="sm" />
+              {counterpartName}
+            </Link>
+          </span>
+          {" "}• Solicitada em {formatDate(mentorship.createdAt)}
+        </p>
+        {mentorship.message && <p className="mentorship-message">“{mentorship.message}”</p>}
+        {perspective === "mentor" && mentorship.contactEmail && (
+          <p className="mini-meta">E-mail para contato: {mentorship.contactEmail}</p>
+        )}
+        <p className="mentorship-message">
+          {mentorship.wasEvaluated && mentorship.status === "COMPLETED"
+            ? "Mentoria finalizada e avaliada."
+            : info.description}
+        </p>
+        {mentorship.wasEvaluated && (
+          <div className="mentor-rating-display">
+            <StarRating value={mentorship.rating} readOnly />
+            <strong>{mentorship.rating} / 5.0</strong>
+            {mentorship.comment && <span className="mini-meta">— {mentorship.comment}</span>}
           </div>
-        </div>
+        )}
+      </div>
+      <div className="mentorship-side">
+        <StatusBadge status={mentorship.status} />
+        {unreadMessages > 0 && (
+          <span className="mentorship-unread-badge" aria-label={`${unreadMessages} mensagens não lidas`}>
+            {unreadMessages} não lida{unreadMessages === 1 ? "" : "s"}
+          </span>
+        )}
+        {children}
+      </div>
+    </article>
+  );
+}
 
-        <div className="mentorship-list-scroll list-divider">
-          {visibleRequests.map((request) => (
-            <article className="mentorship-row" key={request.id}>
-              <div>
-                <h3>{request.studentName}</h3>
-                <p className="mini-meta">{request.topic}</p>
-                <p className="mentorship-message">{request.message}</p>
-              </div>
-
-              <span className="status-badge">{mentorshipStatus[request.status].label}</span>
-
-              {request.status === "REQUESTED" ? (
-                <div className="mentorship-actions">
-                  <Button className="btn--primary btn--small" onClick={() => updateRequestStatus(request.id, "APPROVED")}>
-                    Aprovar
-                  </Button>
-                  <Button className="btn--small" onClick={() => updateRequestStatus(request.id, "CANCELLED")}>
-                    Recusar
-                  </Button>
-                </div>
-              ) : (
-                <p className="mini-meta">{mentorshipStatus[request.status].description}</p>
-              )}
-            </article>
+function TechnologyFilter({ value, onChange, className = "" }) {
+  return (
+    <section className={`card filter-bar ${className}`.trim()} aria-label="Filtro de mentores">
+      <div className="input-group">
+        <label>Tecnologia</label>
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Todas</option>
+          {TECHNOLOGIES.map((technology) => (
+            <option key={technology} value={technology}>
+              {technology}
+            </option>
           ))}
-        </div>
-        <Pagination
-          currentPage={requestsPage}
-          totalItems={mentorRequests.length}
-          itemsPerPage={itemsPerPage}
-          itemLabel="solicitações"
-          onPageChange={setRequestsPage}
-        />
-      </section>
-
-      <section className="card admin-mentors-panel">
-        <div className="mentorship-section-header">
-          <div>
-            <h2>Mentores cadastrados</h2>
-            <p className="page-subtitle">Edite disponibilidade, canais, stacks e remova cadastros quando necessário.</p>
-          </div>
-        </div>
-
-        <div className="admin-mentors-head">
-          <span>Mentor</span>
-          <span>Disponibilidade</span>
-          <span>Canal</span>
-          <span>Ações</span>
-        </div>
-
-        <div className="list-divider">
-          {visibleMentors.map((mentor) => (
-            <article className="admin-mentor-row" key={mentor.name}>
-              <div>
-                <div className="admin-mentor-name-row">
-                  <h3>{mentor.name}</h3>
-                  <span className={mentor.isBlocked ? "status-badge status-badge--blocked" : "status-badge"}>
-                    {mentor.isBlocked ? "Bloqueado" : "Ativo"}
-                  </span>
-                </div>
-                <p className="mini-meta">{mentor.role}</p>
-                <div className="chip-list">
-                  {mentor.tags.map((tag) => (
-                    <span className="chip" key={tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <span>{mentor.availability}</span>
-              <span>{mentor.channel}</span>
-              <div className="mentorship-actions">
-                <Button className="btn--small" onClick={() => setEditingMentor(mentor)}>
-                  Editar
-                </Button>
-                <Button className="btn--small" onClick={() => toggleMentorBlock(mentor.name)}>
-                  {mentor.isBlocked ? "Desbloquear" : "Bloquear"}
-                </Button>
-                <Button className="btn--small btn--danger" onClick={() => deleteMentor(mentor.name)}>
-                  Remover
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-        <Pagination
-          currentPage={mentorsPage}
-          totalItems={managedMentors.length}
-          itemsPerPage={itemsPerPage}
-          itemLabel="mentores"
-          onPageChange={setMentorsPage}
-        />
-      </section>
-
-      {editingMentor && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setEditingMentor(null)}>
-          <section
-            className="card modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mentor-edit-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <h2 id="mentor-edit-title">{editingMentor.name ? "Editar mentor" : "Cadastrar mentor"}</h2>
-                <p className="page-subtitle">Atualize os dados exibidos para os alunos.</p>
-              </div>
-            </div>
-
-            <form className="modal-form" onSubmit={handleMentorSave}>
-              <input type="hidden" name="originalName" value={editingMentor.name || ""} />
-
-              <div className="grid-2">
-                <div className="input-group">
-                  <label>Nome</label>
-                  <input name="name" defaultValue={editingMentor.name || ""} />
-                </div>
-                <div className="input-group">
-                  <label>Área</label>
-                  <input name="role" defaultValue={editingMentor.role || ""} />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>Tecnologias</label>
-                <input name="tags" defaultValue={editingMentor.tags?.join(", ") || ""} placeholder="React, Node.js, Docker" />
-              </div>
-
-              <div className="grid-2">
-                <div className="input-group">
-                  <label>Disponibilidade</label>
-                  <input name="availability" defaultValue={editingMentor.availability || ""} />
-                </div>
-                <div className="input-group">
-                  <label>Canal</label>
-                  <input name="channel" defaultValue={editingMentor.channel || ""} />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>Formato</label>
-                <input name="format" defaultValue={editingMentor.format || ""} />
-              </div>
-
-              <div className="input-group">
-                <label>Orientações</label>
-                <textarea name="instructions" defaultValue={editingMentor.instructions || ""} rows="5" />
-              </div>
-
-              <div className="modal-actions">
-                <Button onClick={() => setEditingMentor(null)}>Cancelar</Button>
-                <Button className="btn--primary" type="submit">
-                  Salvar
-                </Button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
-    </Layout>
+        </select>
+      </div>
+    </section>
   );
 }
 
 export default function Mentors() {
-  const [searchParams] = useSearchParams();
-  const role = searchParams.get("role");
+  const { user, loading: sessionLoading } = useAuthSession();
+  const [technology, setTechnology] = useState("");
+  const [availablePage, setAvailablePage] = useState(1);
+  const [evaluatedPage, setEvaluatedPage] = useState(1);
+  const [otherPage, setOtherPage] = useState(1);
+  const [receivedPage, setReceivedPage] = useState(1);
+  const { mentors, loading: mentorsLoading, error: mentorsError } = useMentors({ technology });
+  const {
+    mentorships,
+    loading: mentorshipsLoading,
+    error: mentorshipsError,
+    actionLoading,
+    actionError,
+    successMessage,
+    requestMentorship,
+    evaluateMentorship,
+    updateMentorshipStatus,
+    refresh,
+    clearMessages,
+  } = useMentorships();
   const [selectedMentor, setSelectedMentor] = useState(null);
-  const [requestedMentor, setRequestedMentor] = useState(null);
-  const { mentorships: studentMentorships, requestMentorship } = useMentorships();
-  const [mentorRatings, setMentorRatings] = useState(() =>
-    Object.fromEntries(mentors.map((mentor) => [mentor.name, ratingToNumber(mentor.rating)])),
-  );
-  const [feedbackMentor, setFeedbackMentor] = useState(mentors[0].name);
-  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [evaluationMentorship, setEvaluationMentorship] = useState(null);
+  const [chatMentorship, setChatMentorship] = useState(null);
 
-  if (role === "admin") {
-    return <AdminMentorshipManagement />;
+  if (sessionLoading) return <Layout><p role="status">Validando sessão…</p></Layout>;
+  if (!user) return <Navigate to="/" replace />;
+
+  async function handleRequestMentorship(message, email) {
+    try {
+      await requestMentorship(selectedMentor.id, message, email);
+      setSelectedMentor(null);
+    } catch {
+      // actionError já exibe a mensagem no modal.
+    }
   }
 
-  if (role === "mentor") {
-    return <MentorStudents />;
+  async function handleEvaluate({ rating, comment }) {
+    try {
+      await evaluateMentorship(evaluationMentorship.id, { rating, comment });
+      setEvaluationMentorship(null);
+    } catch {
+      // actionError já exibe a mensagem no modal.
+    }
+  }
+
+  async function handleStatus(mentorshipId, status) {
+    try {
+      await updateMentorshipStatus(mentorshipId, status);
+    } catch {
+      // actionError já exibe a mensagem.
+    }
+  }
+
+  function handleConfirmedStatus(mentorship, status) {
+    const prompts = {
+      CANCELLED: "Cancelar esta mentoria? A conversa será bloqueada.",
+      COMPLETED: "Concluir esta mentoria? O histórico da conversa será apagado e o aluno poderá avaliá-la.",
+      APPROVED: "Aprovar esta solicitação de mentoria?",
+    };
+
+    if (window.confirm(prompts[status])) {
+      return handleStatus(mentorship.id, status);
+    }
+  }
+
+  function closeChat() {
+    setChatMentorship(null);
+    refresh({ silent: true });
+  }
+
+  function openEvaluation(mentorship) {
+    clearMessages();
+    setEvaluationMentorship(mentorship);
+  }
+
+  function openRequest(mentor) {
+    clearMessages();
+    setSelectedMentor(mentor);
+  }
+
+  const isAdmin = user.role === "ADMIN";
+  const isMentor = user.role === "MENTOR";
+  const receivedMentorships = mentorships.filter((mentorship) => mentorship.mentorId === user.id);
+  const pagedReceivedMentorships = paginateItems(receivedMentorships, receivedPage, mentorItemsPerPage);
+  const pendingRequests = (isMentor ? receivedMentorships : mentorships)
+    .filter((mentorship) => mentorship.status === "REQUESTED").length;
+  const unreadMessages = mentorships.reduce(
+    (total, mentorship) => total + (isMentor ? mentorship.mentorUnreadCount : mentorship.studentUnreadCount),
+    0,
+  );
+  const evaluatedMentorships = mentorships.filter((mentorship) => mentorship.wasEvaluated);
+  const otherMentorships = mentorships.filter((mentorship) => !mentorship.wasEvaluated);
+  const pagedMentors = paginateItems(mentors, availablePage);
+  const pagedEvaluations = paginateItems(evaluatedMentorships, evaluatedPage);
+  const pagedOtherMentorships = paginateItems(otherMentorships, otherPage);
+
+  if (isAdmin) {
+    return (
+      <Layout>
+        <header className="page-header mentors-admin-header">
+          <div>
+            <h1 className="page-title">Gestão de Mentoria</h1>
+            <p className="page-subtitle">
+              Mentores cadastrados na plataforma. Use a tela de usuários para alterar roles e bloquear contas.
+            </p>
+          </div>
+          <Link className="btn btn--primary" to="/users">
+            Gerenciar usuários
+          </Link>
+        </header>
+
+        <TechnologyFilter value={technology} onChange={setTechnology} />
+        {successMessage && <p role="status">{successMessage}</p>}
+        {actionError && <p role="alert">{actionError}</p>}
+        {mentorsError && <p role="alert">{mentorsError}</p>}
+
+        <section className="card admin-mentors-panel">
+          <div className="mentorship-section-header">
+            <div>
+              <h2>Mentores cadastrados</h2>
+              <p className="page-subtitle">Dados carregados da API de mentores.</p>
+            </div>
+          </div>
+
+          {mentorsLoading ? (
+            <p role="status">Carregando mentores…</p>
+          ) : mentors.length === 0 ? (
+            <p className="modal-message">Nenhum mentor encontrado.</p>
+          ) : (
+            <div className="admin-mentors-head">
+              <span>Mentor</span>
+              <span>Disponibilidade</span>
+              <span>Meio de contato</span>
+              <span>Avaliação</span>
+            </div>
+          )}
+
+          <div className="list-divider">
+            {mentors.map((mentor) => (
+              <article className="admin-mentor-row" key={mentor.id}>
+                <div>
+                  <div className="admin-mentor-name-row">
+                    <h3 className="user-name-with-avatar">
+                      <Link className="text-link user-name-with-avatar" to={`/users/${encodeURIComponent(mentor.username)}`}>
+                        <Avatar user={mentor} size="sm" />
+                        {mentor.name}
+                      </Link>
+                    </h3>
+                    <span className="status-badge">Ativo</span>
+                  </div>
+                  <p className="mini-meta">{mentor.email}</p>
+                  <div className="chip-list">
+                    {mentor.tags.map((tag) => (
+                      <span className="chip" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <span>{mentor.availability}</span>
+                <span>{mentor.contactMethod}</span>
+                <span>
+                  {mentor.hasRating ? `${mentor.rating.toFixed(1)} / 5.0` : "Sem avaliações"}
+                  <br />
+                  <span className="mini-meta">{mentor.sessions} sessões</span>
+                </span>
+              </article>
+            ))}
+          </div>
+        </section>
+      </Layout>
+    );
+  }
+
+  if (isMentor) {
+    return (
+      <Layout>
+        <header className="page-header">
+          <h1 className="page-title">Sistema de Mentoria Alunos</h1>
+          <p className="page-subtitle">Aprove, recuse e acompanhe as solicitações recebidas.</p>
+        </header>
+
+        {successMessage && <p role="status">{successMessage}</p>}
+        {actionError && <p role="alert">{actionError}</p>}
+        {mentorshipsError && <p role="alert">{mentorshipsError}</p>}
+        <MentorshipNotifications pendingRequests={pendingRequests} unreadMessages={unreadMessages} />
+
+        <section className="card mentorship-status-panel">
+          <div className="mentorship-section-header">
+            <div>
+              <h2>Solicitações recebidas</h2>
+              <p className="page-subtitle">Aprove ou recuse pedidos de mentoria dos alunos.</p>
+            </div>
+          </div>
+
+          {mentorshipsLoading ? (
+            <p role="status">Carregando solicitações…</p>
+          ) : receivedMentorships.length === 0 ? (
+            <p className="modal-message">Nenhuma solicitação de mentoria recebida até agora.</p>
+          ) : (
+            <div className="list-divider">
+              {pagedReceivedMentorships.items.map((mentorship) => (
+                <MentorshipRow mentorship={mentorship} perspective="mentor" key={mentorship.id}>
+                  {mentorship.status === "REQUESTED" ? (
+                    <div className="mentorship-actions">
+                      <Button
+                        className="btn--primary btn--small"
+                        disabled={actionLoading}
+                        onClick={() => handleConfirmedStatus(mentorship, "APPROVED")}
+                      >
+                        Aprovar
+                      </Button>
+                      <Button
+                        className="btn--small btn--danger"
+                        disabled={actionLoading}
+                        onClick={() => handleConfirmedStatus(mentorship, "CANCELLED")}
+                      >
+                        Recusar
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="mentorship-actions">
+                      {mentorship.status === "APPROVED" && (
+                        <>
+                          <Button
+                            className="btn--primary btn--small"
+                            onClick={() => setChatMentorship(mentorship)}
+                          >
+                            Combinar / reagendar
+                          </Button>
+                          <Button
+                            className="btn--small"
+                            disabled={actionLoading}
+                            onClick={() => handleConfirmedStatus(mentorship, "COMPLETED")}
+                          >
+                            Concluir mentoria
+                          </Button>
+                          <Button
+                            className="btn--small btn--danger"
+                            disabled={actionLoading}
+                            onClick={() => handleConfirmedStatus(mentorship, "CANCELLED")}
+                          >
+                            Cancelar
+                          </Button>
+                        </>
+                      )}
+                      {mentorship.status !== "APPROVED" && (
+                        <p className="mini-meta">{mentorship.statusInfo.description}</p>
+                      )}
+                    </div>
+                  )}
+                </MentorshipRow>
+              ))}
+            </div>
+          )}
+        </section>
+        {!mentorshipsLoading && receivedMentorships.length > mentorItemsPerPage && (
+          <Pagination
+            currentPage={pagedReceivedMentorships.currentPage}
+            totalItems={receivedMentorships.length}
+            itemsPerPage={mentorItemsPerPage}
+            itemLabel="solicitações"
+            onPageChange={setReceivedPage}
+          />
+        )}
+
+        {chatMentorship && (
+          <MentorshipChatModal
+            mentorship={chatMentorship}
+            currentUserId={user.id}
+            onClose={closeChat}
+          />
+        )}
+      </Layout>
+    );
   }
 
   return (
@@ -403,118 +421,171 @@ export default function Mentors() {
         <p className="page-subtitle">Conecte-se com mentores especializados na sua stack</p>
       </header>
 
-      <section className="card mentorship-status-panel">
-        <div className="mentorship-section-header">
-          <div>
-            <h2>Minhas mentorias</h2>
-            <p className="page-subtitle">Acompanhe solicitações enviadas e mentorias aprovadas.</p>
-          </div>
-        </div>
+      {successMessage && <p role="status">{successMessage}</p>}
+      {actionError && <p role="alert">{actionError}</p>}
+      {mentorshipsError && <p role="alert">{mentorshipsError}</p>}
+      <MentorshipNotifications pendingRequests={pendingRequests} unreadMessages={unreadMessages} />
 
-        {studentMentorships.length > 0 ? (
-          <div className="mentorship-list-scroll list-divider">
-            {studentMentorships.map((mentorship) => (
-              <article className="mentorship-row" key={`${mentorship.mentorName}-${mentorship.status}`}>
-                <div>
-                  <h3>{mentorship.mentorName}</h3>
-                  <p className="mini-meta">{mentorship.role}</p>
-                  <p className="mentorship-message">{mentorshipStatus[mentorship.status].description}</p>
-                  {mentorship.status === "APPROVED" && (
-                    <p className="mini-meta">
-                      Canal: {mentorship.channel} • Disponibilidade: {mentorship.availability}
-                    </p>
-                  )}
-                </div>
-                <span className="status-badge">{mentorshipStatus[mentorship.status].label}</span>
-              </article>
-            ))}
+      <div className="mentorship-columns">
+        <section className="mentorship-column" aria-labelledby="available-mentors-title">
+          <div className="mentorship-column-heading">
+            <h2 id="available-mentors-title">Mentorias disponíveis</h2>
+            <p className="page-subtitle">Encontre um mentor para sua próxima sessão.</p>
           </div>
-        ) : (
-          <p className="modal-message">Você ainda não solicitou mentorias.</p>
-        )}
-      </section>
-
-      <div className="grid-2">
-        {mentors.map((mentor) => (
-          <MentorCard
-            key={mentor.name}
-            mentor={mentor}
-            rating={mentorRatings[mentor.name]}
-            onSchedule={setSelectedMentor}
+          <TechnologyFilter
+            value={technology}
+            onChange={(value) => {
+              setTechnology(value);
+              setAvailablePage(1);
+            }}
+            className="mentorship-technology-filter"
           />
-        ))}
-      </div>
-
-      <section className="card wide-card">
-        <h2 style={{ fontSize: 20, marginBottom: 10 }}>Avaliar Mentoria</h2>
-        <p className="page-subtitle">Registre uma nota para uma mentoria concluída.</p>
-        <form
-          className="mentor-feedback-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setMentorRatings((currentRatings) => ({ ...currentRatings, [feedbackMentor]: feedbackRating }));
-          }}
-        >
-          <div className="input-group">
-            <label>Mentor</label>
-            <select value={feedbackMentor} onChange={(e) => setFeedbackMentor(e.target.value)}>
-              {mentors.map((mentor) => (
-                <option key={mentor.name}>{mentor.name}</option>
+          {mentorsError && <p role="alert">{mentorsError}</p>}
+          {mentorsLoading ? (
+            <p role="status">Carregando mentores…</p>
+          ) : mentors.length === 0 ? (
+            <section className="card mentorship-empty-state">
+              <p className="modal-message">Nenhum mentor encontrado para a tecnologia selecionada.</p>
+            </section>
+          ) : (
+            <div className="mentorship-mentor-list">
+              {pagedMentors.items.map((mentor) => (
+                <MentorCard key={mentor.id} mentor={mentor} onSchedule={openRequest} />
               ))}
-            </select>
+            </div>
+          )}
+          {!mentorsLoading && (
+            <Pagination
+              currentPage={pagedMentors.currentPage}
+              totalItems={mentors.length}
+              itemsPerPage={itemsPerPage}
+              itemLabel="mentores"
+              onPageChange={setAvailablePage}
+            />
+          )}
+        </section>
+
+        <div className="mentorship-column">
+          <div className="mentorship-column-heading">
+            <h2>Solicitações e mentorias em andamento</h2>
+            <p className="page-subtitle">Acompanhe seus pedidos, conversas e avaliações pendentes.</p>
           </div>
-          <div>
-            <p className="field-label" style={{ marginBottom: 8 }}>
-              Nota
-            </p>
-            <StarRating value={feedbackRating} onChange={setFeedbackRating} />
+          <section className="card mentorship-status-panel mentorship-column-panel">
+            {mentorshipsLoading ? (
+              <p role="status">Carregando suas mentorias…</p>
+            ) : otherMentorships.length === 0 ? (
+              <p className="modal-message">Você não tem solicitações ou mentorias em andamento.</p>
+            ) : (
+              <div className="mentorship-page-list list-divider">
+                {pagedOtherMentorships.items.map((mentorship) => (
+                  <MentorshipRow mentorship={mentorship} key={mentorship.id}>
+                    {mentorship.status === "APPROVED" && (
+                      <>
+                        <Button
+                          className="btn--primary btn--small"
+                          onClick={() => setChatMentorship(mentorship)}
+                        >
+                          Combinar / reagendar
+                        </Button>
+                        <Button
+                          className="btn--small btn--danger"
+                          disabled={actionLoading}
+                          onClick={() => handleConfirmedStatus(mentorship, "CANCELLED")}
+                        >
+                          Cancelar mentoria
+                        </Button>
+                      </>
+                    )}
+                    {mentorship.status === "REQUESTED" && (
+                      <Button
+                        className="btn--small btn--danger"
+                        disabled={actionLoading}
+                        onClick={() => handleConfirmedStatus(mentorship, "CANCELLED")}
+                      >
+                        Cancelar
+                      </Button>
+                    )}
+                    {mentorship.canEvaluate && (
+                      <Button className="btn--primary btn--small" onClick={() => openEvaluation(mentorship)}>
+                        Avaliar
+                      </Button>
+                    )}
+                  </MentorshipRow>
+                ))}
+              </div>
+            )}
+          </section>
+          {!mentorshipsLoading && otherMentorships.length > 0 && (
+            <Pagination
+              currentPage={pagedOtherMentorships.currentPage}
+              totalItems={otherMentorships.length}
+              itemsPerPage={itemsPerPage}
+              itemLabel="solicitações"
+              onPageChange={setOtherPage}
+            />
+          )}
+
+          <div className="mentorship-column-heading">
+            <h2>Mentorias avaliadas</h2>
+            <p className="page-subtitle">Sessões concluídas que você já avaliou.</p>
           </div>
-          <Button className="btn--primary" type="submit">
-            Salvar avaliação
-          </Button>
-        </form>
-      </section>
+          <section className="card mentorship-status-panel mentorship-column-panel">
+            {mentorshipsLoading ? (
+              <p role="status">Carregando suas mentorias…</p>
+            ) : evaluatedMentorships.length === 0 ? (
+              <p className="modal-message">Você ainda não avaliou uma mentoria.</p>
+            ) : (
+              <div className="mentorship-page-list list-divider">
+                {pagedEvaluations.items.map((mentorship) => (
+                  <MentorshipRow mentorship={mentorship} key={mentorship.id} />
+                ))}
+              </div>
+            )}
+          </section>
+          {!mentorshipsLoading && evaluatedMentorships.length > 0 && (
+            <Pagination
+              currentPage={pagedEvaluations.currentPage}
+              totalItems={evaluatedMentorships.length}
+              itemsPerPage={itemsPerPage}
+              itemLabel="avaliações"
+              onPageChange={setEvaluatedPage}
+            />
+          )}
+        </div>
+      </div>
 
       {selectedMentor && (
         <MentorshipRequestModal
           mentor={selectedMentor}
-          onClose={() => setSelectedMentor(null)}
-          onConfirm={() => {
-            requestMentorship(selectedMentor);
-            setRequestedMentor(selectedMentor);
+          onClose={() => {
             setSelectedMentor(null);
+            clearMessages();
           }}
+          onConfirm={handleRequestMentorship}
+          error={actionError}
+          loading={actionLoading}
         />
       )}
 
-      {requestedMentor && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setRequestedMentor(null)}>
-          <section
-            className="card modal-card modal-card--small"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mentorship-request-sent"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <h2 id="mentorship-request-sent">Solicitação enviada</h2>
-                <p className="page-subtitle">{requestedMentor.name}</p>
-              </div>
-            </div>
+      {chatMentorship && (
+        <MentorshipChatModal
+          mentorship={chatMentorship}
+          currentUserId={user.id}
+          onClose={closeChat}
+        />
+      )}
 
-            <p className="modal-message">
-              Sua solicitação de mentoria foi enviada. Aguarde o mentor aprovar e combinar os detalhes da sessão fora da
-              plataforma.
-            </p>
-
-            <div className="modal-actions">
-              <Button className="btn--primary" onClick={() => setRequestedMentor(null)}>
-                Entendi
-              </Button>
-            </div>
-          </section>
-        </div>
+      {evaluationMentorship && (
+        <MentorshipEvaluationModal
+          mentorship={evaluationMentorship}
+          onClose={() => {
+            setEvaluationMentorship(null);
+            clearMessages();
+          }}
+          onSubmit={handleEvaluate}
+          error={actionError}
+          loading={actionLoading}
+        />
       )}
     </Layout>
   );

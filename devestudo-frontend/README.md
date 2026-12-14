@@ -1,16 +1,41 @@
-# React + Vite
+# Frontend DevEstudo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação em React, JavaScript e CSS. Para iniciar o frontend:
 
-Currently, two official plugins are available:
+```sh
+npm install
+cp .env.example .env
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`VITE_API_URL` define a URL base da API, incluindo o prefixo `/api`. Se omitida,
+o cliente usa `http://localhost:3000/api`.
 
-## React Compiler
+O cliente Axios envia automaticamente o JWT armazenado em `localStorage` como
+Bearer token. Respostas `401` encerram a sessão local; mensagens de validação
+(`400`) e permissão (`403`) são preservadas para exibição pela interface.
+Falhas de conexão e erros `5xx` sem mensagem do backend recebem um texto
+amigável em `src/services/errors.js`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+O Swagger da API está disponível em `http://localhost:3000/api-docs`.
 
-## Expanding the ESLint configuration
+## Testes
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm test          # executa a suíte uma vez
+npm run test:watch
+```
+
+A suíte usa Vitest, Testing Library e jsdom. Cobre:
+
+- interceptores do Axios (`400`, `401`, `500`, falha de rede);
+- normalização de payloads de grupos, mentorias, usuários e fórum;
+- estado `isSubmitting` e bloqueio de duplo envio no formulário de thread;
+- estados de carregamento/erro do login;
+- ações de entrar/sair do grupo.
+
+## Formulários assíncronos
+
+Formulários usam `isSubmitting` para desabilitar campos e botões, evitando
+envios duplicados. A mensagem de erro é exibida com `role="alert"`; o sucesso
+usa `role="status"`.
