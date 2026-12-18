@@ -42,10 +42,12 @@ export function useAuthSession() {
           setUser(data.user);
           sessionStorage.setItem('user', JSON.stringify(data.user));
         }
-      } catch {
-        sessionStorage.removeItem('token');
-        sessionStorage.removeItem('user');
-        if (active) setUser(null);
+      } catch (error) {
+        if (error.response?.status === 401) {
+          sessionStorage.removeItem('token');
+          sessionStorage.removeItem('user');
+          if (active) setUser(null);
+        }
       } finally {
         if (active) setLoading(false);
       }
