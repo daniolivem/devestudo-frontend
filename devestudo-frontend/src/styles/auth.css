@@ -24,6 +24,11 @@
   min-height: 470px;
 }
 
+.not-found-card {
+  min-height: 300px;
+  gap: 16px;
+}
+
 .auth-title {
   font-size: 24px;
   line-height: 1.2;

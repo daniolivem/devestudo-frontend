@@ -1,4 +1,8 @@
 @media (max-width: 760px) {
+  .modal-backdrop {
+    padding: 12px;
+  }
+
   .app-shell {
     flex-direction: column;
   }
@@ -167,8 +171,10 @@
   }
 
   .modal-card--chat {
-    width: calc(100vw - 24px);
-    height: calc(100vh - 24px);
+    width: 100%;
+    height: min(620px, calc(100vh - 24px));
+    height: min(620px, calc(100dvh - 24px));
+    max-height: 100%;
     padding: 14px;
   }
 

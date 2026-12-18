@@ -15,6 +15,7 @@ import PublicProfile from "../pages/profile/PublicProfile";
 import Users from "../pages/users/Users";
 import Categories from "../pages/categories/Categories";
 import Moderation from "../pages/admin/Moderation";
+import NotFound from "../pages/NotFound";
 
 export default function AppRoutes() {
   return (
@@ -35,6 +36,7 @@ export default function AppRoutes() {
         <Route path="/admin/reports" element={<Moderation />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
