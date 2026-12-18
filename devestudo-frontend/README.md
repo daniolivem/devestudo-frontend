@@ -11,8 +11,9 @@ npm run dev
 `VITE_API_URL` define a URL base da API, incluindo o prefixo `/api`. Se omitida,
 o cliente usa `http://localhost:3000/api`.
 
-O cliente Axios envia automaticamente o JWT armazenado em `localStorage` como
-Bearer token. Respostas `401` encerram a sessão local; mensagens de validação
+O cliente Axios envia automaticamente o JWT armazenado em `sessionStorage` como
+Bearer token. Cada aba mantém sua própria sessão, e fechar a aba encerra a sessão
+local. Respostas `401` encerram a sessão local; mensagens de validação
 (`400`) e permissão (`403`) são preservadas para exibição pela interface.
 Falhas de conexão e erros `5xx` sem mensagem do backend recebem um texto
 amigável em `src/services/errors.js`.

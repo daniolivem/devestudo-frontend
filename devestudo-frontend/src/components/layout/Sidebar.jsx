@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useAuthSession } from '../../hooks/useAuthSession';
+import api from '../../services/api';
 
 export default function Sidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { user, loading } = useAuthSession();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'ADMIN';
@@ -18,11 +21,28 @@ export default function Sidebar() {
     { to: '/profile', label: 'Perfil' },
   ];
 
-  function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/', { replace: true });
-    setIsMobileMenuOpen(false);
+  async function logout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    let revocationFailed = false;
+
+    try {
+      if (sessionStorage.getItem('token')) {
+        await api.post('/auth/logout');
+      }
+    } catch (error) {
+      revocationFailed = error.response?.status !== 401;
+    } finally {
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+      setIsMobileMenuOpen(false);
+      setIsLoggingOut(false);
+      navigate('/', { replace: true });
+    }
+
+    if (revocationFailed) {
+      toast.error('Você saiu neste navegador, mas não foi possível invalidar a sessão em outros dispositivos.');
+    }
   }
 
   return (
@@ -47,7 +67,7 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="logout-link" onClick={logout}>
+      <button type="button" className="logout-link" onClick={logout} disabled={isLoggingOut}>
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -63,7 +83,7 @@ export default function Sidebar() {
           <path d="M15 12H3" />
           <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
         </svg>
-        <span>Sair</span>
+        <span>{isLoggingOut ? 'Saindo...' : 'Sair'}</span>
       </button>
     </aside>
   );

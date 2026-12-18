@@ -25,8 +25,8 @@ export default function AdminLogin() {
         setError('Esta conta não possui acesso administrativo.');
         return;
       }
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      sessionStorage.setItem('token', data.token);
+      sessionStorage.setItem('user', JSON.stringify(data.user));
       navigate('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err));

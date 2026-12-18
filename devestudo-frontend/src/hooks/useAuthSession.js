@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 
 function getCachedUser() {
-  if (!localStorage.getItem('token')) return null;
+  if (!sessionStorage.getItem('token')) return null;
 
-  const cachedUser = localStorage.getItem('user');
+  const cachedUser = sessionStorage.getItem('user');
   if (!cachedUser) return null;
 
   try {
     const user = JSON.parse(cachedUser);
     return user && typeof user === 'object' && !Array.isArray(user) ? user : null;
   } catch {
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('user');
     return null;
   }
 }
@@ -30,7 +30,7 @@ export function useAuthSession() {
     };
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     const request = window.setTimeout(async () => {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       if (!token) {
         if (active) setLoading(false);
         return;
@@ -40,11 +40,11 @@ export function useAuthSession() {
         const { data } = await api.get('/auth/me');
         if (active) {
           setUser(data.user);
-          localStorage.setItem('user', JSON.stringify(data.user));
+          sessionStorage.setItem('user', JSON.stringify(data.user));
         }
       } catch {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('user');
         if (active) setUser(null);
       } finally {
         if (active) setLoading(false);

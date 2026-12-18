@@ -21,8 +21,8 @@ export function normalizeApiError(error) {
   }
 
   if (status === 401 && typeof window !== 'undefined') {
-    window.localStorage.removeItem('token');
-    window.localStorage.removeItem('user');
+    window.sessionStorage.removeItem('token');
+    window.sessionStorage.removeItem('user');
     window.dispatchEvent(new Event('auth:unauthorized'));
   }
 

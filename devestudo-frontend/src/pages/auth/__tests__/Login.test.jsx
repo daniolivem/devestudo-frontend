@@ -39,6 +39,7 @@ describe('Login', () => {
   beforeEach(() => {
     api.post.mockReset();
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it('mostra estado de envio, erro de conexão e libera o botão', async () => {
@@ -70,7 +71,7 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText('Painel do aluno')).toBeInTheDocument();
-    expect(window.localStorage.getItem('token')).toBe('jwt-token');
-    expect(window.localStorage.getItem('user')).toContain('"id":"u1"');
+    expect(window.sessionStorage.getItem('token')).toBe('jwt-token');
+    expect(window.sessionStorage.getItem('user')).toContain('"id":"u1"');
   });
 });

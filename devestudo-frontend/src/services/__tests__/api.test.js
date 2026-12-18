@@ -8,6 +8,7 @@ let mock;
 beforeEach(() => {
   mock = new MockAdapter(api);
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 afterEach(() => {
@@ -40,17 +41,27 @@ describe('api interceptor', () => {
     expect(error.message).toContain('Não foi possível conectar ao servidor');
   });
 
+  it('envia o token da aba, não um token compartilhado no localStorage', async () => {
+    window.localStorage.setItem('token', 'shared-token');
+    window.sessionStorage.setItem('token', 'tab-token');
+    mock.onGet('/protegido').reply((config) => [200, { authorization: config.headers.Authorization }]);
+
+    const response = await api.get('/protegido');
+
+    expect(response.data.authorization).toBe('Bearer tab-token');
+  });
+
   it('limpa a sessão e dispara auth:unauthorized em 401', async () => {
-    window.localStorage.setItem('token', 'token-antigo');
-    window.localStorage.setItem('user', '{"id":"1"}');
+    window.sessionStorage.setItem('token', 'token-antigo');
+    window.sessionStorage.setItem('user', '{"id":"1"}');
     const onUnauthorized = vi.fn();
     window.addEventListener('auth:unauthorized', onUnauthorized);
     mock.onGet('/protegido').reply(401, { message: 'Token expirado' });
 
     await api.get('/protegido').catch(() => {});
 
-    expect(window.localStorage.getItem('token')).toBeNull();
-    expect(window.localStorage.getItem('user')).toBeNull();
+    expect(window.sessionStorage.getItem('token')).toBeNull();
+    expect(window.sessionStorage.getItem('user')).toBeNull();
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
     window.removeEventListener('auth:unauthorized', onUnauthorized);
   });

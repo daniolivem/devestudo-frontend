@@ -15,6 +15,9 @@ import './styles/users.css'
 import './styles/responsive.css'
 import App from './App.jsx'
 
+localStorage.removeItem('token')
+localStorage.removeItem('user')
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
