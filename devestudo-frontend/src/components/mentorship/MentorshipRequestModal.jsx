@@ -63,10 +63,10 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm, err
         </div>
 
         <div className="mentor-session-summary">
-          <p>
+          {/* <p>
             Após sua solicitação, o mentor poderá aprovar o pedido e combinar canal, horário e formato da conversa
             conforme as preferências abaixo. Use o chat da mentoria para combinar ou reagendar a sessão.
-          </p>
+          </p> */}
 
           <div className="mentor-session-details">
             <div>
@@ -107,7 +107,8 @@ export default function MentorshipRequestModal({ mentor, onClose, onConfirm, err
               name="message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Conte brevemente o que você quer estudar ou resolver..."
+              placeholder="Conte brevemente o que você quer estudar ou resolver.Após sua solicitação, o mentor poderá aprovar o pedido e combinar canal, horário e formato da conversa
+            conforme as preferências abaixo. Use o chat da mentoria para combinar ou reagendar a sessão."
               rows="5"
               maxLength={500}
             required
