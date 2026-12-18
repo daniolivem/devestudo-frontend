@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { getErrorMessage } from "../../services/errors";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 export default function Login() {
@@ -10,6 +10,16 @@ export default function Login() {
   const [error, setError] = useState("");
   const [message] = useState(location.state?.message || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [connectionMessage, setConnectionMessage] = useState("");
+
+  useEffect(() => {
+    if (!isSubmitting) return undefined;
+    const timer = window.setTimeout(
+      () => setConnectionMessage("O servidor está iniciando, aguarde..."),
+      4000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isSubmitting]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -17,6 +27,7 @@ export default function Login() {
 
     const formData = new FormData(e.currentTarget);
     setError("");
+    setConnectionMessage("Conectando...");
     setIsSubmitting(true);
 
     try {
@@ -31,6 +42,7 @@ export default function Login() {
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
+      setConnectionMessage("");
     }
   }
 
@@ -42,6 +54,7 @@ export default function Login() {
 
         <form className="auth-form" onSubmit={handleLogin} aria-busy={isSubmitting}>
           {message && <p role="status">{message}</p>}
+          {isSubmitting && <p role="status">{connectionMessage}</p>}
           {error && <p role="alert">{error}</p>}
           <div className="input-group">
             <label>E-mail</label>
@@ -54,7 +67,7 @@ export default function Login() {
           </div>
 
           <button className="btn btn--primary" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Entrando..." : "Entrar"}
+            {isSubmitting ? "Conectando..." : "Entrar"}
           </button>
         </form>
 

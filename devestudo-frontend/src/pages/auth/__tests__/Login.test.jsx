@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Login from '../Login';
@@ -55,12 +55,36 @@ describe('Login', () => {
       email: 'aluno@example.com',
       password: 'Senha1234',
     });
-    expect(screen.getByRole('button', { name: 'Entrando...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Conectando...' })).toBeDisabled();
 
     pending.reject(new Error('Não foi possível conectar ao servidor.'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível conectar ao servidor.');
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
   });
+
+  it('avisa quando o servidor demora a iniciar sem liberar o botão', async () => {
+    const user = userEvent.setup();
+    const pending = deferred();
+    api.post.mockReturnValueOnce(pending.promise);
+    renderLogin();
+    await fillCredentials(user);
+
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Conectando...');
+
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 4100));
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent('O servidor está iniciando, aguarde...');
+    expect(screen.getByRole('button', { name: 'Conectando...' })).toBeDisabled();
+
+    await act(async () => {
+      pending.resolve({ data: { token: 'jwt-token', user: { id: 'u1', name: 'Aluno' } } });
+      await pending.promise;
+    });
+    expect(screen.getByText('Painel do aluno')).toBeInTheDocument();
+  }, 10000);
 
   it('salva a sessão e navega para o dashboard', async () => {
     const user = userEvent.setup();

@@ -13,6 +13,7 @@ beforeEach(() => {
 
 afterEach(() => {
   mock.restore();
+  vi.useRealTimers();
 });
 
 describe('api interceptor', () => {
@@ -33,12 +34,32 @@ describe('api interceptor', () => {
     expect(error.message).toBe('Erro interno do servidor. Tente novamente em instantes.');
   });
 
-  it('explica falha de conexão quando não há resposta', async () => {
+  it('repete falhas de conexão até duas vezes sem encerrar a sessão', async () => {
+    vi.useFakeTimers();
+    window.sessionStorage.setItem('token', 'token-atual');
+    window.sessionStorage.setItem('user', '{"id":"1"}');
     mock.onGet('/offline').networkError();
 
-    const error = await api.get('/offline').catch((err) => err);
+    const request = api.get('/offline').catch((err) => err);
+    await vi.advanceTimersByTimeAsync(6000);
+    const error = await request;
 
     expect(error.message).toContain('Não foi possível conectar ao servidor');
+    expect(mock.history.get).toHaveLength(3);
+    expect(window.sessionStorage.getItem('token')).toBe('token-atual');
+    expect(window.sessionStorage.getItem('user')).toBe('{"id":"1"}');
+  });
+
+  it.each([
+    [401, 'Sessão expirada'],
+    [403, 'Acesso negado'],
+    [500, 'Backend indisponível'],
+  ])('mantém a mensagem HTTP do status %i', async (status, message) => {
+    mock.onGet('/mensagem-http').reply(status, { message });
+
+    const error = await api.get('/mensagem-http').catch((err) => err);
+
+    expect(error.message).toBe(message);
   });
 
   it('envia o token da aba, não um token compartilhado no localStorage', async () => {
