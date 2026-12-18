@@ -108,13 +108,18 @@
   .group-card-title-row,
   .mentors-admin-header,
   .modal-header,
-  .modal-actions,
   .reply-header,
   .reply-actions,
   .topic-detail-title-row,
   .mentor-preferences-actions,
   .mentorship-section-header {
     flex-direction: column;
+  }
+
+  .modal-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
   }
 
   .topic-replies {
