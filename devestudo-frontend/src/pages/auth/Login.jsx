@@ -12,6 +12,11 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [connectionMessage, setConnectionMessage] = useState("");
 
+  // Acorda o servidor no Render assim que a tela de login abre
+  useEffect(() => {
+    fetch("https://devestudo.onrender.com/api/health").catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!isSubmitting) return undefined;
     const timer = window.setTimeout(
@@ -31,7 +36,10 @@ export default function Login() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.post("/auth/login", { email: formData.get("email"), password: formData.get("password") });
+      const { data } = await api.post("/auth/login", {
+        email: formData.get("email"),
+        password: formData.get("password"),
+      });
       sessionStorage.setItem("token", data.token);
       sessionStorage.setItem("user", JSON.stringify(data.user));
       toast.success("Login realizado com sucesso!");
