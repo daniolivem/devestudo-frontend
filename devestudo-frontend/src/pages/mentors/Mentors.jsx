@@ -161,7 +161,7 @@ export default function Mentors() {
   const [evaluationMentorship, setEvaluationMentorship] = useState(null);
   const [chatMentorship, setChatMentorship] = useState(null);
 
-  if (sessionLoading) return <Layout><p role="status">Validando sessão…</p></Layout>;
+  if (sessionLoading) return <Layout><p role="status" className="sr-only">Validando sessão…</p></Layout>;
   if (!user) return <Navigate to="/" replace />;
 
   async function handleRequestMentorship(message, email) {
